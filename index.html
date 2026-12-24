@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Permachacra — Parcela 1×1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0f1310;
+      --bg-elevated: #161c17;
+      --bg-card: #1c241d;
+      --bg-soft: rgba(255, 255, 255, 0.04);
+      --border: rgba(226, 236, 224, 0.11);
+      --border-strong: rgba(226, 236, 224, 0.22);
+      --text: #eef3ec;
+      --text-muted: #9aa89b;
+      --text-dim: #6f7d70;
+      --accent: #7ec872;
+      --accent-ink: #0d1a0c;
+      --water: #63b3ed;
+      --warn: #e5b84b;
+      --danger: #e07a5f;
+
+      /* Carta TCG editorial */
+      --tcg-frame-1: #d9c38c;
+      --tcg-frame-2: #a38443;
+      --tcg-paper: #f5efe0;
+      --tcg-ink: #1b1d18;
+      --tcg-muted: #5a5d52;
+      --tcg-rule: rgba(27, 29, 24, 0.16);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(900px 480px at 50% -10%, rgba(126, 200, 114, 0.09), transparent 70%),
+        radial-gradient(700px 420px at 85% 20%, rgba(99, 179, 237, 0.06), transparent 65%),
+        var(--bg-canvas);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 20px 28px;
+      display: grid;
+      gap: 16px;
+    }
+
+    /* Top bar: título + telemetría compacta */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 12px 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric .lbl { color: var(--text-muted); font-size: 0.72rem; }
+    .metric .val { font-family: "JetBrains Mono", monospace; font-weight: 600; }
+    .metric.state-estres { border-color: rgba(229, 184, 75, 0.45); color: var(--warn); }
+    .metric.state-seco { border-color: rgba(224, 122, 95, 0.5); color: var(--danger); }
+
+    /* Dock de herramientas */
+    .dock {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 120ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: rgba(238, 243, 236, 0.38);
+      background: #232d24;
+    }
+
+    button:active:not(:disabled) { transform: translateY(1px); }
+
+    button.activa {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .status-pill {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+    }
+
+    /* Layout principal: 3 columnas equilibradas */
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(250px, 286px) minmax(320px, 1fr) minmax(240px, 276px);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .stage {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .stage > * { width: 100%; max-width: 440px; }
+    }
+
+    /* Columna izquierda: Carta TCG */
+    .tcg-card {
+      background: linear-gradient(155deg, var(--tcg-frame-1), var(--tcg-frame-2));
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(255, 244, 206, 0.35);
+    }
+
+    .tcg-sheet {
+      background: var(--tcg-paper);
+      color: var(--tcg-ink);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+      border: 1px solid rgba(27, 29, 24, 0.22);
+    }
+
+    .tcg-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid var(--tcg-ink);
+      padding-bottom: 6px;
+    }
+
+    .tcg-title {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .tcg-cost {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #2f5e2e;
+      color: #f4f8f2;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tcg-art {
+      position: relative;
+      height: 112px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(27, 29, 24, 0.28);
+      background:
+        radial-gradient(circle at 50% 20%, rgba(187, 232, 152, 0.9), rgba(59, 107, 54, 0.95) 70%, #213c20 100%);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .tcg-art img {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    .tcg-art-emoji {
+      font-size: 3.1rem;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+    }
+
+    .tcg-badge {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      background: rgba(20, 24, 19, 0.82);
+      color: #f3e5b5;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .tcg-type {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--tcg-muted);
+      padding: 4px 8px;
+      background: rgba(27, 29, 24, 0.06);
+      border-radius: 6px;
+    }
+
+    .tcg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tcg-kv {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(27, 29, 24, 0.05);
+      border-left: 2.5px solid #3c7339;
+    }
+
+    .tcg-kv small {
+      display: block;
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--tcg-muted);
+    }
+
+    .tcg-kv strong {
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .tcg-rules {
+      margin: 0;
+      padding: 0 0 0 16px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      display: grid;
+      gap: 3px;
+    }
+
+    .tcg-flavor {
+      margin: 0;
+      padding-top: 7px;
+      border-top: 1px dashed var(--tcg-rule);
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: 0.76rem;
+      color: var(--tcg-muted);
+    }
+
+    .tcg-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .tcg-pt {
+      font-family: "JetBrains Mono", monospace;
+      background: var(--tcg-ink);
+      color: #f5e6b3;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    /* Centro: Parcela */
+    .plot-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .plot-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .plot-legend {
+      display: flex;
+      gap: 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      height: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      display: block;
+    }
+
+    /* Derecha: Pronóstico */
+    .forecast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .forecast h2 {
+      margin: 0;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.02rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .forecast-now {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+    }
+
+    .forecast-icon { font-size: 2rem; line-height: 1; }
+    .forecast-title { font-weight: 700; font-size: 0.95rem; }
+    .forecast-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    .forecast-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 7px;
+    }
+
+    .forecast-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    .forecast-list .day {
+      font-family: "JetBrains Mono", monospace;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .forecast-note {
+      margin: 0;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Permachacra</h1>
+        <span>Parcela 3×3 · Ciclo 60/90d</span>
+      </div>
+      <div class="metrics" id="metrics">
+        <div class="metric"><span class="lbl">Día</span><span class="val" id="mDia">1</span></div>
+        <div class="metric" id="mSueloWrap"><span class="lbl">Suelo</span><span class="val" id="mSuelo">60%</span></div>
+        <div class="metric"><span class="lbl">Agua</span><span class="val" id="mAgua">100/100</span></div>
+        <div class="metric"><span class="lbl">Cultivos</span><span class="val" id="mOcup">0/9</span></div>
+        <div class="metric"><span class="lbl">Semillas</span><span class="val" id="mSem">9</span></div>
+        <div class="metric"><span class="lbl">Cosecha</span><span class="val" id="mCos">0</span></div>
+      </div>
+    </header>
+
+    <div class="dock">
+      <div class="tools" id="herramientas">
+        <button data-modo="plantar" class="activa">🥬 Plantar <span style="opacity:.7">(-1)</span></button>
+        <button data-modo="regar">🚿 Regar <span style="opacity:.7">(-20)</span></button>
+        <button data-modo="cosechar">🧺 Cosechar</button>
+        <button id="avanzarTramo">⏭️ +3 días</button>
+        <button id="reiniciar" class="ghost" type="button">↺ Reiniciar</button>
+      </div>
+      <div class="status-pill" id="mensaje">Tocá un cuadro para plantar.</div>
+    </div>
+
+    <main class="stage">
+      <!-- IZQUIERDA: Carta TCG -->
+      <article class="tcg-card" aria-label="Carta de Lechuga Criolla">
+        <div class="tcg-sheet">
+          <div class="tcg-head">
+            <h2 class="tcg-title">Lechuga Criolla</h2>
+            <span class="tcg-cost">1 🌱 · 20 🪣</span>
+          </div>
+
+          <div class="tcg-art">
+            <img id="cartaImg" src="./img/lechuga_base.png" alt="Lechuga criolla" style="display:none;" />
+            <span id="cartaFallback" class="tcg-art-emoji">🥬</span>
+            <span class="tcg-badge" id="cartaEtapaBadge">Etapa · Vacío</span>
+          </div>
+
+          <div class="tcg-type">
+            <span>Cultivo · Hoja</span>
+            <span>Común</span>
+          </div>
+
+          <div class="tcg-grid">
+            <div class="tcg-kv"><small>Humedad</small><strong>50–80% pareja</strong></div>
+            <div class="tcg-kv"><small>Luz</small><strong>Sol suave / semi</strong></div>
+            <div class="tcg-kv"><small>Madura</small><strong>60–90d (45–60d*)</strong></div>
+            <div class="tcg-kv"><small>Semilla</small><strong>80–100d / espiga</strong></div>
+          </div>
+
+          <ul class="tcg-rules">
+            <li><strong>Directa:</strong> 60–90 días; plantín: 30–60 días.</li>
+            <li><strong>Corte de hoja:</strong> desde 4–6 semanas.</li>
+            <li><strong>Estrés (25–49%):</strong> ritmo al 50% y amarga.</li>
+            <li><strong>Seco (&lt;25%):</strong> crecimiento detenido.</li>
+          </ul>
+
+          <p class="tcg-flavor">
+            "La sombra amable conserva la ternura; el calor apura la espiga."
+          </p>
+
+          <div class="tcg-foot">
+            <span id="cartaEstadoDinamico">0/9 · Óptima</span>
+            <span class="tcg-pt">60d / 90d</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- CENTRO: Parcela -->
+      <section class="plot-panel" aria-label="Parcela de cultivo">
+        <div class="plot-header">
+          <span>Click para actuar sobre el cuadro</span>
+          <div class="plot-legend">
+            <span>■ 0–15</span>
+            <span>■ 15–30</span>
+            <span>■ 30–60</span>
+            <span>■ 90+</span>
+          </div>
+        </div>
+        <canvas id="canvas" width="420" height="420"></canvas>
+      </section>
+
+      <!-- DERECHA: Pronóstico -->
+      <aside class="forecast" aria-label="Pronóstico">
+        <h2>
+          <span>Pronóstico</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text-muted)">35% lluvia</span>
+        </h2>
+
+        <div class="forecast-now">
+          <div class="forecast-icon" id="pronIcono">☀️</div>
+          <div>
+            <div class="forecast-title" id="pronTitulo">Despejado</div>
+            <div class="forecast-sub" id="pronProb">Próx. tramo: moderada</div>
+          </div>
+        </div>
+
+        <ul class="forecast-list" id="pronTramos"></ul>
+
+        <p class="forecast-note" id="pronNota">
+          Cada +3 días baja ~15% la humedad del suelo y se sortea lluvia (+30 agua, +10% suelo).
+        </p>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const mDia = document.getElementById("mDia");
+    const mSuelo = document.getElementById("mSuelo");
+    const mSueloWrap = document.getElementById("mSueloWrap");
+    const mAgua = document.getElementById("mAgua");
+    const mOcup = document.getElementById("mOcup");
+    const mSem = document.getElementById("mSem");
+    const mCos = document.getElementById("mCos");
+
+    const mensajeEl = document.getElementById("mensaje");
+    const btnRegar = document.querySelector('#herramientas button[data-modo="regar"]');
+    const btnAvanzar = document.getElementById("avanzarTramo");
+
+    const pronIconoEl = document.getElementById("pronIcono");
+    const pronTituloEl = document.getElementById("pronTitulo");
+    const pronProbEl = document.getElementById("pronProb");
+    const pronTramosEl = document.getElementById("pronTramos");
+    const pronNotaEl = document.getElementById("pronNota");
+
+    const cartaImgEl = document.getElementById("cartaImg");
+    const cartaFallbackEl = document.getElementById("cartaFallback");
+    const cartaEtapaBadgeEl = document.getElementById("cartaEtapaBadge");
+    const cartaEstadoDinamicoEl = document.getElementById("cartaEstadoDinamico");
+
+    const DIAS_MADURA = 60;
+    const DIAS_SEMILLA = 90;
+    const PROB_LLUVIA = 0.35;
+    const AGUA_MAX = 100;
+    const COSTO_RIEGO = 20;
+    const APORTE_RIEGO_SUELO = 25;
+    const DURACION_LLUVIA_MS = 2400;
+    const DURACION_RIEGO_MS = 950;
+
+    const hoja = new Image();
+    hoja.src = "./img/lechuga_base.png";
+    let hojaLista = false;
+    hoja.onload = () => {
+      hojaLista = hoja.naturalWidth > 0 && hoja.naturalHeight > 0;
+      if (hojaLista) {
+        cartaImgEl.style.display = "block";
+        cartaFallbackEl.style.display = "none";
+      }
+    };
+
+    let dia, cosecha, semillas, aguaReserva, humedad, modo, huecos;
+    let pronosticoTramos = [];
+    let lluviaActiva = false, lluviaInicio = 0, lluviaAplicada = false, gotas = [];
+    let cursorCanvas = { x: canvas.width / 2, y: canvas.height / 2, dentro: false };
+    let riegoAnim = null;
+
+    const MARGEN = 24;
+    const LADO = canvas.width - MARGEN * 2;
+    const CELDA = LADO / 3;
+
+    function generarPronostico() {
+      const estados = [
+        { icono: "☀️", label: "Despejado" },
+        { icono: "⛅", label: "Algo nublado" },
+        { icono: "🌧️", label: "Chubascos" },
+      ];
+      pronosticoTramos = [1, 2, 3].map((paso) => {
+        const r = Math.random();
+        const est = r < PROB_LLUVIA ? estados[2] : (r < PROB_LLUVIA + 0.3 ? estados[1] : estados[0]);
+        return { diaFin: dia + paso * 3, icono: est.icono, label: est.label, probableLluvia: r < PROB_LLUVIA };
+      });
+    }
+
+    function actualizarPronosticoUI() {
+      if (lluviaActiva) {
+        pronIconoEl.textContent = "🌧️";
+        pronTituloEl.textContent = "Lloviendo";
+        pronProbEl.textContent = "+30 agua · +10% suelo";
+      } else {
+        const prox = pronosticoTramos[0];
+        if (prox) {
+          pronIconoEl.textContent = prox.icono;
+          pronTituloEl.textContent = prox.label;
+          pronProbEl.textContent = `Próx. tramo: ${prox.probableLluvia ? "alta" : "moderada"}`;
+        }
+      }
+      pronTramosEl.innerHTML = pronosticoTramos
+        .map((t) => `<li><span class="day">Día ${t.diaFin}</span><span>${t.icono} ${t.label}</span></li>`)
+        .join("");
+
+      const humTras3 = Math.max(0, humedad - 15);
+      pronNotaEl.textContent = humTras3 < 25
+        ? "En 3 días el suelo caería bajo 25%: conviene regar."
+        : humTras3 < 50
+          ? "En 3 días habría estrés hídrico (ritmo al 50%)."
+          : `Proyección a +3d: ~${humTras3}% de humedad (ritmo óptimo).`;
+    }
+
+    function actualizarCartaUI() {
+      const plantas = huecos.filter(Boolean);
+      const ocupadas = plantas.length;
+      const hayEspigada = plantas.some((p) => p.espigada);
+      const hayLista = plantas.some((p) => p.lista && !p.espigada);
+
+      cartaEtapaBadgeEl.textContent = hayEspigada
+        ? "Etapa · Espigada"
+        : hayLista ? "Etapa · Madura" : ocupadas > 0 ? "Etapa · Creciendo" : "Etapa · Vacío";
+
+      const est = estadoHidrico();
+      const etiq = est === "optima" ? "Óptima" : est === "estres" ? "Estrés" : "Seca";
+      cartaEstadoDinamicoEl.textContent = `${ocupadas}/9 · ${etiq}`;
+    }
+
+    function crearGotas() {
+      gotas = Array.from({ length: 65 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        velY: 240 + Math.random() * 140,
+        len: 9 + Math.random() * 9,
+        alpha: 0.32 + Math.random() * 0.42
+      }));
+    }
+
+    function resetEstado() {
+      dia = 1; cosecha = 0; semillas = 9; aguaReserva = AGUA_MAX; humedad = 60;
+      modo = "plantar"; lluviaActiva = false; lluviaAplicada = false; riegoAnim = null;
+      huecos = Array.from({ length: 9 }, () => null);
+      crearGotas();
+      generarPronostico();
+      document.querySelectorAll("#herramientas button[data-modo]").forEach((b) => {
+        b.classList.toggle("activa", b.dataset.modo === modo);
+      });
+      btnAvanzar.disabled = false;
+      mensajeEl.textContent = "Parcela reiniciada. Tocá un cuadro para plantar.";
+      actualizarInfo();
+    }
+
+    document.querySelectorAll("#herramientas button[data-modo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#herramientas button[data-modo]").forEach((b) => b.classList.remove("activa"));
+        btn.classList.add("activa");
+        modo = btn.dataset.modo;
+        mensajeEl.textContent = modo === "regar" ? "Modo riego activo." : `Modo ${modo} activo.`;
+      });
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const r = canvas.getBoundingClientRect();
+      cursorCanvas.x = (e.clientX - r.left) * (canvas.width / r.width);
+      cursorCanvas.y = (e.clientY - r.top) * (canvas.height / r.height);
+      cursorCanvas.dentro = true;
+    });
+    canvas.addEventListener("mouseleave", () => { cursorCanvas.dentro = false; });
+
+    function dispararRiegoVisual(idx, ahora) {
+      const col = idx % 3, fila = Math.floor(idx / 3);
+      const cx = MARGEN + col * CELDA + CELDA / 2;
+      const cy = MARGEN + fila * CELDA + CELDA / 2;
+      const chorros = Array.from({ length: 14 }, (_, k) => ({
+        offsetX: (Math.random() - 0.5) * CELDA * 0.72,
+        delay: (k / 14) * 0.35,
+        tam: 2 + Math.random() * 1.8
+      }));
+      riegoAnim = { inicio: ahora, cx, cy, chorros };
+    }
+
+    canvas.addEventListener("click", (e) => {
+      const r = canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) * (canvas.width / r.width);
+      const y = (e.clientY - r.top) * (canvas.height / r.height);
+      cursorCanvas = { x, y, dentro: true };
+      if (x < MARGEN || x > MARGEN + LADO || y < MARGEN || y > MARGEN + LADO) return;
+      const idx = Math.floor((y - MARGEN) / CELDA) * 3 + Math.floor((x - MARGEN) / CELDA);
+
+      if (modo === "plantar") {
+        if (semillas <= 0) return (mensajeEl.textContent = "Sin semillas disponibles.");
+        if (huecos[idx]) return (mensajeEl.textContent = `Cuadro ${idx + 1} ocupado.`);
+        semillas -= 1;
+        huecos[idx] = { diasViva: 0, lista: false, espigada: false };
+        mensajeEl.textContent = `Plantado en cuadro ${idx + 1}.`;
+      } else if (modo === "regar") {
+        if (aguaReserva < COSTO_RIEGO) return (mensajeEl.textContent = "Tanque sin agua suficiente.");
+        if (humedad >= 100) return (mensajeEl.textContent = "Suelo al 100%.");
+        aguaReserva -= COSTO_RIEGO;
+        humedad = Math.min(100, humedad + APORTE_RIEGO_SUELO);
+        dispararRiegoVisual(idx, performance.now());
+        mensajeEl.textContent = `Riego en cuadro ${idx + 1} (-20 agua).`;
+      } else if (modo === "cosechar") {
+        const p = huecos[idx];
+        if (!p) return (mensajeEl.textContent = `Cuadro ${idx + 1} vacío.`);
+        if (p.espigada) { semillas += 2; mensajeEl.textContent = `+2 semillas cosechadas (${idx + 1}).`; }
+        else if (p.lista) { cosecha += 1; mensajeEl.textContent = `Lechuga ${idx + 1} cosechada.`; }
+        else mensajeEl.textContent = `Aún no está madura (${Math.floor(p.diasViva)}/${DIAS_MADURA}d).`;
+        huecos[idx] = null;
+      }
+      actualizarInfo();
+    });
+
+    function estadoHidrico() {
+      return humedad >= 50 ? "optima" : humedad >= 25 ? "estres" : "bloqueo";
+    }
+
+    function avanzarDias(cantidadDias) {
+      let huboEstres = false, huboBloqueo = false;
+      for (let d = 0; d < cantidadDias; d++) {
+        dia += 1;
+        humedad = Math.max(0, humedad - 5);
+        const est = estadoHidrico();
+        const factor = est === "optima" ? 1 : est === "estres" ? 0.5 : 0;
+        if (est === "estres") huboEstres = true;
+        if (est === "bloqueo") huboBloqueo = true;
+        for (const p of huecos) {
+          if (!p || factor === 0) continue;
+          p.diasViva = Math.min(DIAS_SEMILLA, p.diasViva + factor);
+          if (p.diasViva >= DIAS_MADURA) p.lista = true;
+          if (p.diasViva >= DIAS_SEMILLA) p.espigada = true;
+        }
+      }
+      return { huboEstres, huboBloqueo };
+    }
+
+    function dispararLluvia(ahora) {
+      lluviaActiva = true; lluviaInicio = ahora; lluviaAplicada = false;
+      btnAvanzar.disabled = true; crearGotas(); actualizarPronosticoUI();
+    }
+
+    function aplicarEfectoLluvia() {
+      if (lluviaAplicada) return;
+      lluviaAplicada = true;
+      aguaReserva = Math.min(AGUA_MAX, aguaReserva + 30);
+      humedad = Math.min(100, humedad + 10);
+      actualizarInfo();
+    }
+
+    btnAvanzar.addEventListener("click", () => {
+      if (lluviaActiva) return;
+      const { huboEstres, huboBloqueo } = avanzarDias(3);
+      const hayLluvia = Math.random() < PROB_LLUVIA;
+      generarPronostico();
+      let aviso = `+3 días · Día ${dia}`;
+      if (huboBloqueo) aviso += " · Suelo seco (frenado)";
+      else if (huboEstres) aviso += " · Estrés hídrico (50%)";
+      if (hayLluvia) { aviso += " · Lluvia (+30 agua)"; dispararLluvia(performance.now()); }
+      mensajeEl.textContent = aviso;
+      actualizarInfo();
+    });
+
+    document.getElementById("reiniciar").addEventListener("click", resetEstado);
+
+    function actualizarInfo() {
+      const ocup = huecos.filter(Boolean).length;
+      const est = estadoHidrico();
+      mDia.textContent = dia;
+      mSuelo.textContent = `${humedad}%`;
+      mSueloWrap.className = "metric" + (est === "estres" ? " state-estres" : est === "bloqueo" ? " state-seco" : "");
+      mAgua.textContent = `${aguaReserva}/${AGUA_MAX}`;
+      mOcup.textContent = `${ocup}/9`;
+      mSem.textContent = semillas;
+      mCos.textContent = cosecha;
+      btnRegar.disabled = aguaReserva < COSTO_RIEGO || humedad >= 100;
+      actualizarPronosticoUI();
+      actualizarCartaUI();
+    }
+
+    function etapaColumna(p) {
+      if (p.diasViva >= DIAS_SEMILLA) return 3;
+      if (p.diasViva >= DIAS_MADURA) return 2;
+      if (p.diasViva >= Math.round(DIAS_MADURA * 0.5)) return 2;
+      if (p.diasViva >= Math.round(DIAS_MADURA * 0.25)) return 1;
+      return 0;
+    }
+
+    function progreso4Segmentos(p) {
+      const t1 = Math.round(DIAS_MADURA * 0.25);
+      const t2 = Math.round(DIAS_MADURA * 0.5);
+      return [[0, t1], [t1, t2], [t2, DIAS_MADURA], [DIAS_MADURA, DIAS_SEMILLA]].map(([ini, fin]) =>
+        p.diasViva >= fin ? 1 : p.diasViva <= ini ? 0 : (p.diasViva - ini) / (fin - ini)
+      );
+    }
+
+    function dibujarBarraEtapas(x0, y0, p) {
+      const segs = progreso4Segmentos(p);
+      const gap = 3, padX = 10, barraW = CELDA - padX * 2, segW = (barraW - gap * 3) / 4, barraH = 6;
+      const yBarra = y0 + CELDA - barraH - 8;
+      ctx.fillStyle = "rgba(10, 14, 11, 0.55)";
+      ctx.beginPath(); ctx.roundRect(x0 + padX - 2, yBarra - 2, barraW + 4, barraH + 4, 4); ctx.fill();
+      const colores = ["#8fd16f", "#68bd52", "#47a83d", "#e3c04b"];
+      segs.forEach((fill, s) => {
+        const sx = x0 + padX + s * (segW + gap);
+        ctx.fillStyle = "rgba(255,255,255,0.14)";
+        ctx.fillRect(sx, yBarra, segW, barraH);
+        if (fill > 0) { ctx.fillStyle = colores[s]; ctx.fillRect(sx, yBarra, segW * fill, barraH); }
+      });
+    }
+
+    function dibujarSemillasEspigadas(tiempo, idx) {
+      const offsets = [[-8,-30],[0,-37],[8,-30],[-12,-21],[0,-26],[12,-21],[-6,-14],[6,-14]];
+      offsets.forEach(([ox, oy], k) => {
+        const t = Math.sin(tiempo * 0.004 + idx + k) * 1.2;
+        ctx.fillStyle = k % 2 === 0 ? "#edd063" : "#b8893a";
+        ctx.beginPath(); ctx.ellipse(ox + t, oy, 2.8, 4.8, ox * 0.04, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function dibujarCuerpoRegadera(regX, regY, angulo, alpha = 1) {
+      ctx.save(); ctx.globalAlpha = alpha; ctx.translate(regX, regY); ctx.rotate(angulo);
+      ctx.strokeStyle = "#7cc4f8"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(-26, 13); ctx.stroke();
+      ctx.fillStyle = "#b8e3ff"; ctx.beginPath(); ctx.ellipse(-27, 14, 4, 7, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#4d95c7"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(6, -1, 11, -Math.PI * 0.65, Math.PI * 0.55); ctx.stroke();
+      ctx.fillStyle = "#68b5e8"; ctx.strokeStyle = "#234a66"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(-13, -11, 26, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function dibujarRegadera(tiempo) {
+      if (riegoAnim) {
+        const tr = tiempo - riegoAnim.inicio;
+        if (tr >= DURACION_RIEGO_MS) { riegoAnim = null; return; }
+        const t = tr / DURACION_RIEGO_MS;
+        const fade = t < 0.75 ? 1 : (1 - t) / 0.25;
+        const regX = Math.min(canvas.width - 38, riegoAnim.cx + 32);
+        const regY = Math.max(28, riegoAnim.cy - 38);
+        const picoX = regX - 20, picoY = regY + 7;
+        ctx.save(); ctx.globalAlpha = fade;
+        for (const ch of riegoAnim.chorros) {
+          const prog = (t * 1.8 + ch.delay) % 1;
+          ctx.fillStyle = "rgba(184, 227, 255, 0.9)";
+          ctx.beginPath();
+          ctx.arc(picoX + (riegoAnim.cx + ch.offsetX - picoX) * prog, picoY + (riegoAnim.cy + 16 - picoY) * prog, ch.tam * 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        dibujarCuerpoRegadera(regX, regY, -0.48 + Math.sin(tiempo * 0.024) * 0.14, fade);
+        return;
+      }
+      if (modo === "regar" && cursorCanvas.dentro && aguaReserva >= COSTO_RIEGO && humedad < 100) {
+        dibujarCuerpoRegadera(Math.min(canvas.width - 32, cursorCanvas.x + 26), Math.max(26, cursorCanvas.y - 28), -0.35, 0.92);
+      }
+    }
+
+    function colorTierra(hum) {
+      const t = Math.max(0, Math.min(1, hum / 100));
+      const [a, b, k] = t < 0.5 ? [[164,124,84],[84,58,39],t*2] : [[84,58,39],[40,29,22],(t-0.5)*2];
+      return `rgb(${Math.round(a[0]+(b[0]-a[0])*k)},${Math.round(a[1]+(b[1]-a[1])*k)},${Math.round(a[2]+(b[2]-a[2])*k)})`;
+    }
+
+    let ultimoTiempo = performance.now();
+    function dibujar(tiempo) {
+      const dt = Math.min(0.05, (tiempo - ultimoTiempo) / 1000);
+      ultimoTiempo = tiempo;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#293627"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#4b3523"; ctx.beginPath(); ctx.roundRect(MARGEN - 6, MARGEN - 6, LADO + 12, LADO + 12, 12); ctx.fill();
+      ctx.fillStyle = colorTierra(humedad); ctx.beginPath(); ctx.roundRect(MARGEN, MARGEN, LADO, LADO, 8); ctx.fill();
+
+      const filaAnim = Math.floor(tiempo / 550) % 2;
+      for (let i = 0; i < 9; i++) {
+        const col = i % 3, fila = Math.floor(i / 3);
+        const x0 = MARGEN + col * CELDA, y0 = MARGEN + fila * CELDA;
+        ctx.strokeStyle = "rgba(255,248,232,0.16)";
+        ctx.strokeRect(x0, y0, CELDA, CELDA);
+
+        const p = huecos[i];
+        if (!p) continue;
+        const etapaCol = etapaColumna(p);
+        const onda = Math.sin(tiempo * 0.0025 + i);
+        const escala = 1 + onda * 0.04;
+
+        ctx.save();
+        ctx.translate(x0 + CELDA / 2, y0 + CELDA * 0.78);
+        ctx.scale(escala * (p.espigada ? 0.8 : 1), escala * (p.espigada ? 1.32 : 1));
+
+        if (hojaLista) {
+          const sw = hoja.naturalWidth / 4, sh = hoja.naturalHeight / 2;
+          if (p.espigada || p.lista) {
+            ctx.globalAlpha = 0.25 + (onda + 1) * 0.12;
+            ctx.fillStyle = p.espigada ? "#e8c85a" : "#9be87c";
+            ctx.beginPath(); ctx.arc(0, -CELDA * 0.35, CELDA * 0.34, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          ctx.globalCompositeOperation = "screen";
+          const tam = CELDA * 0.88;
+          ctx.drawImage(hoja, etapaCol * sw, filaAnim * sh, sw, sh, -tam / 2, -tam * 0.72, tam, tam * 0.75);
+          ctx.globalCompositeOperation = "source-over";
+          if (p.espigada) dibujarSemillasEspigadas(tiempo, i);
+        } else {
+          const r = 10 + etapaCol * 6;
+          ctx.fillStyle = p.espigada ? "#d4b44a" : p.lista ? "#7be063" : "#4b9b4a";
+          ctx.beginPath(); ctx.arc(0, -r * 0.55, r, 0, Math.PI * 2); ctx.fill();
+          if (p.espigada) dibujarSemillasEspigadas(tiempo, i);
+        }
+        ctx.restore();
+        dibujarBarraEtapas(x0, y0, p);
+      }
+
+      dibujarRegadera(tiempo);
+
+      if (lluviaActiva) {
+        const tr = tiempo - lluviaInicio;
+        const prog = Math.min(1, tr / DURACION_LLUVIA_MS);
+        const fade = prog < 0.8 ? 1 : (1 - prog) / 0.2;
+        if (!lluviaAplicada && prog >= 0.35) aplicarEfectoLluvia();
+        ctx.save();
+        ctx.fillStyle = `rgba(20, 40, 62, ${0.26 * fade})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineCap = "round";
+        for (const g of gotas) {
+          g.y += g.velY * dt; g.x -= g.velY * 0.14 * dt;
+          if (g.y > canvas.height + g.len) { g.y = -g.len; g.x = Math.random() * (canvas.width + 40); }
+          ctx.strokeStyle = `rgba(186, 224, 255, ${g.alpha * fade})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x - g.len * 0.22, g.y + g.len); ctx.stroke();
+        }
+        ctx.restore();
+        if (tr >= DURACION_LLUVIA_MS) {
+          aplicarEfectoLluvia(); lluviaActiva = false; btnAvanzar.disabled = false; actualizarPronosticoUI();
+        }
+      }
+      requestAnimationFrame(dibujar);
+    }
+
+    resetEstado();
+    requestAnimationFrame(dibujar);
+  </script>
+</body>
+</html>
